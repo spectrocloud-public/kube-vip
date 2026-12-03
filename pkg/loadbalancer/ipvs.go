@@ -3,7 +3,6 @@ package loadbalancer
 import (
 	"fmt"
 	"net"
-	"net/netip"
 	"strings"
 
 	"github.com/cloudflare/ipvs"
@@ -179,15 +178,13 @@ func (lb *IPVSLoadBalancer) RemoveBackend(address string, port int) error {
 }
 
 func (lb *IPVSLoadBalancer) addrString() string {
-	return lb.loadBalancerService.Address.String()
+	return lb.loadBalancerService.Address.Net(lb.loadBalancerService.Family).String()
 }
 
-func ipAndFamily(address string) (netip.Addr, ipvs.AddressFamily) {
+func ipAndFamily(address string) (ipvs.IP, ipvs.AddressFamily) {
 	ipAddr := net.ParseIP(address)
-	addr, _ := netip.AddrFromSlice(ipAddr)
-	addr = addr.Unmap()
 	if ipAddr.To4() == nil {
-		return addr, ipvs.INET6
+		return ipvs.NewIP(ipAddr), ipvs.INET6
 	}
-	return addr, ipvs.INET
+	return ipvs.NewIP(ipAddr), ipvs.INET
 }
